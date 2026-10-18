@@ -12,6 +12,21 @@ A Go utility library (Go 1.25.5) providing reusable helper packages for:
 - Telemetry/observability (OpenTelemetry)
 - General utilities (collections, datetime, regex, crypto, JSON, IO)
 
+## Modules
+
+The repository root is the module `github.com/alexhokl/helper`. Packages with
+heavy dependencies used by few consumers are nested modules with their own
+`go.mod`, tagged with a directory prefix:
+
+| Directory | Module | Tag |
+|-----------|--------|-----|
+| `githubhelper` | `github.com/alexhokl/helper/githubhelper` | `githubhelper/vX.Y.Z` (`task tag-module MODULE=githubhelper`) |
+| `ollamahelper` | `github.com/alexhokl/helper/ollamahelper` | `ollamahelper/vX.Y.Z` (`task tag-module MODULE=ollamahelper`) |
+
+`go test ./...` at the root does not reach nested modules; the `build`,
+`test`, `coverage`, `lint` and `sec` tasks loop over every module listed in
+`MODULES` in `Taskfile.yml`. Add a new nested module there too.
+
 ## Build/Lint/Test Commands
 
 This project uses [Task](https://taskfile.dev/) as the build runner. Commands:

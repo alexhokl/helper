@@ -1,18 +1,22 @@
 version: '3'
 
+vars:
+  # root module first, then nested modules with their own go.mod
+  MODULES: . githubhelper ollamahelper
+
 tasks:
 
   build:
     desc: Go build without output
-    cmd: go build ./...
+    cmd: for m in {{.MODULES}}; do (cd "$m" && go build ./...) || exit 1; done
 
   test:
     desc: Run unit tests
-    cmd: go test ./...
+    cmd: for m in {{.MODULES}}; do (cd "$m" && go test ./...) || exit 1; done
 
   coverage:
     desc: Unit test with coverage
-    cmd: go test --cover ./...
+    cmd: for m in {{.MODULES}}; do (cd "$m" && go test --cover ./...) || exit 1; done
 
   coverage-html:
     desc: Test with coverage in HTML
@@ -35,11 +39,11 @@ tasks:
 
   lint:
     desc: Lint
-    cmd: golangci-lint run
+    cmd: for m in {{.MODULES}}; do (cd "$m" && golangci-lint run) || exit 1; done
 
   sec:
     desc: Security check
-    cmd: gosec ./...
+    cmd: for m in {{.MODULES}}; do (cd "$m" && gosec ./...) || exit 1; done
 
   tag:
     desc: Create a new git tag with incremented patch version (0.1.x)
@@ -50,5 +54,19 @@ tasks:
         PATCH=$(echo "$LATEST" | cut -d. -f3)
         if [ -z "$PATCH" ]; then PATCH=-1; fi
         NEW_TAG="v0.0.$((PATCH + 1))"
+        git tag "$NEW_TAG"
+        echo "Created tag $NEW_TAG"
+
+  tag-module:
+    desc: "Create a new git tag for a nested module (usage: task tag-module MODULE=githubhelper)"
+    silent: true
+    requires:
+      vars: [MODULE]
+    cmds:
+      - |
+        LATEST=$(git tag --sort=-version:refname | grep -E '^{{.MODULE}}/v0\.0\.[0-9]+$' | head -1)
+        PATCH=$(echo "$LATEST" | cut -d. -f3)
+        if [ -z "$PATCH" ]; then PATCH=-1; fi
+        NEW_TAG="{{.MODULE}}/v0.0.$((PATCH + 1))"
         git tag "$NEW_TAG"
         echo "Created tag $NEW_TAG"
