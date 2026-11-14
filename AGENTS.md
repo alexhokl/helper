@@ -4,7 +4,7 @@ This document provides guidelines for AI coding agents working in the `github.co
 
 ## Project Overview
 
-A Go utility library (Go 1.25.5) providing reusable helper packages for:
+A Go utility library (Go 1.26) providing reusable helper packages for:
 - Database operations (PostgreSQL, SQL Server)
 - API integrations (Airtable, Google APIs, Strava, GitHub)
 - Authentication/OAuth helpers
