@@ -3,6 +3,7 @@ package googleapi
 import (
 	"context"
 	"fmt"
+	"net/http"
 	"time"
 
 	"golang.org/x/oauth2"
@@ -25,6 +26,19 @@ func NewCalendarService(ctx context.Context, oauthConfig *oauth2.Config, token *
 	)
 	if err != nil {
 		return nil, fmt.Errorf("unable to retrieve Calendar client: %v", err)
+	}
+	return srv, nil
+}
+
+// NewCalendarServiceFromHttpClient returns a Calendar service using the given
+// HTTP client, such as one from NewServiceAccountHttpClient.
+func NewCalendarServiceFromHttpClient(ctx context.Context, client *http.Client, opts ...option.ClientOption) (*calendar.Service, error) {
+	srv, err := calendar.NewService(
+		ctx,
+		append([]option.ClientOption{option.WithHTTPClient(client)}, opts...)...,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("unable to retrieve Calendar client: %w", err)
 	}
 	return srv, nil
 }

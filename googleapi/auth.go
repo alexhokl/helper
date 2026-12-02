@@ -26,16 +26,7 @@ type GoogleClient struct {
 }
 
 func New(ctx context.Context, googleClientSecretFilePath string, accessToken *oauth2.Token, scopes []string) (*GoogleClient, error) {
-	path := filepath.Clean(googleClientSecretFilePath)
-	file, errOpen := os.Open(path)
-	if errOpen != nil {
-		return nil, fmt.Errorf("unable to open file %s with error %w", path, errOpen)
-	}
-	defer func() {
-		_ = file.Close()
-	}()
-
-	fileBytes, errFile := io.ReadAll(file)
+	fileBytes, errFile := readFile(googleClientSecretFilePath)
 	if errFile != nil {
 		return nil, errFile
 	}
@@ -87,6 +78,19 @@ func (client *GoogleClient) GetToken() (*oauth2.Token, error) {
 
 func (client *GoogleClient) NewHttpClient() *http.Client {
 	return client.Config.Client(client.Context, client.Token)
+}
+
+func readFile(filePath string) ([]byte, error) {
+	path := filepath.Clean(filePath)
+	file, errOpen := os.Open(path)
+	if errOpen != nil {
+		return nil, fmt.Errorf("unable to open file %s with error %w", path, errOpen)
+	}
+	defer func() {
+		_ = file.Close()
+	}()
+
+	return io.ReadAll(file)
 }
 
 func NewMapClient(apiKey string) (*maps.Client, error) {
