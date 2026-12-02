@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"strings"
 	"time"
 
 	"google.golang.org/api/option"
@@ -16,11 +17,73 @@ type ColumnFormatConfig interface {
 	ColumnFormat() string
 }
 
-func NewSpreadsheetService(ctx context.Context, client *http.Client) (*sheets.Service, error) {
+// NewSpreadsheetService returns a Google Sheets service using the given HTTP
+// client.
+func NewSpreadsheetService(ctx context.Context, client *http.Client, opts ...option.ClientOption) (*sheets.Service, error) {
 	return sheets.NewService(
 		ctx,
-		option.WithHTTPClient(client),
+		append([]option.ClientOption{option.WithHTTPClient(client)}, opts...)...,
 	)
+}
+
+// GetSheetTitles returns the titles of the worksheets of a spreadsheet, in
+// the order they appear.
+func GetSheetTitles(srv *sheets.Service, spreadsheetID string) ([]string, error) {
+	if spreadsheetID == "" {
+		return nil, fmt.Errorf("spreadsheet ID cannot be empty")
+	}
+	spreadsheet, err := srv.Spreadsheets.Get(spreadsheetID).
+		Fields("sheets.properties.title").
+		Do()
+	if err != nil {
+		return nil, fmt.Errorf("unable to get spreadsheet %s: %w", spreadsheetID, err)
+	}
+	titles := make([]string, 0, len(spreadsheet.Sheets))
+	for _, s := range spreadsheet.Sheets {
+		if s.Properties != nil {
+			titles = append(titles, s.Properties.Title)
+		}
+	}
+	return titles, nil
+}
+
+// GetSheetValues returns the formatted values (as shown in the Google Sheets
+// UI) of all cells of a worksheet. Rows may have different lengths, as the
+// API leaves out trailing empty cells.
+func GetSheetValues(srv *sheets.Service, spreadsheetID, sheetTitle string) ([][]string, error) {
+	if spreadsheetID == "" {
+		return nil, fmt.Errorf("spreadsheet ID cannot be empty")
+	}
+	if sheetTitle == "" {
+		return nil, fmt.Errorf("sheet title cannot be empty")
+	}
+	valueRange, err := srv.Spreadsheets.Values.Get(spreadsheetID, quoteSheetTitle(sheetTitle)).
+		ValueRenderOption("FORMATTED_VALUE").
+		Do()
+	if err != nil {
+		return nil, fmt.Errorf("unable to get values of sheet %s of spreadsheet %s: %w", sheetTitle, spreadsheetID, err)
+	}
+	return toStringRows(valueRange.Values), nil
+}
+
+// quoteSheetTitle returns the title as an A1 range referring to the whole
+// worksheet, quoting it and doubling any single quote in it.
+func quoteSheetTitle(title string) string {
+	return "'" + strings.ReplaceAll(title, "'", "''") + "'"
+}
+
+func toStringRows(values [][]interface{}) [][]string {
+	rows := make([][]string, len(values))
+	for i, row := range values {
+		rows[i] = make([]string, len(row))
+		for j, cell := range row {
+			if cell == nil {
+				continue
+			}
+			rows[i][j] = fmt.Sprint(cell)
+		}
+	}
+	return rows
 }
 
 func CreateSpreadSheet(srv *sheets.Service, documentName string) (*sheets.Spreadsheet, error) {
