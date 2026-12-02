@@ -10,6 +10,8 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -300,6 +302,7 @@ func TestSaveTokenToViper(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			viper.Reset()
+			viper.SetConfigFile(filepath.Join(t.TempDir(), "config.yaml"))
 			err := SaveTokenToViper(tt.token)
 			if (err != nil) != tt.wantErr {
 				t.Errorf("SaveTokenToViper() error = %v, wantErr %v", err, tt.wantErr)
@@ -319,6 +322,36 @@ func TestSaveTokenToViper(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestSaveTokenToViperWritesFile(t *testing.T) {
+	viper.Reset()
+	defer viper.Reset()
+	path := filepath.Join(t.TempDir(), "app", "config.yaml")
+	viper.SetConfigFile(path)
+
+	token := &oauth2.Token{AccessToken: "a", RefreshToken: "r", TokenType: "Bearer"}
+	if err := SaveTokenToViper(token); err != nil {
+		t.Fatalf("SaveTokenToViper() error = %v", err)
+	}
+
+	content, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("configuration file not written: %v", err)
+	}
+	if !strings.Contains(string(content), "refresh_token: r") {
+		t.Errorf("configuration file = %q, want refresh_token saved", content)
+	}
+}
+
+func TestSaveTokenToViperWithoutConfigFile(t *testing.T) {
+	viper.Reset()
+	defer viper.Reset()
+
+	token := &oauth2.Token{AccessToken: "a", RefreshToken: "r"}
+	if err := SaveTokenToViper(token); err == nil {
+		t.Error("SaveTokenToViper() without a configuration file: error = nil, want error")
 	}
 }
 
@@ -391,6 +424,7 @@ func TestLoadTokenFromViper(t *testing.T) {
 
 func TestSaveAndLoadTokenFromViper_RoundTrip(t *testing.T) {
 	viper.Reset()
+	viper.SetConfigFile(filepath.Join(t.TempDir(), "config.yaml"))
 
 	originalToken := &oauth2.Token{
 		AccessToken:  "roundtrip-access",

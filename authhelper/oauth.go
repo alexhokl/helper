@@ -15,6 +15,8 @@ import (
 
 	"github.com/spf13/viper"
 	"golang.org/x/oauth2"
+
+	"github.com/alexhokl/helper/cli"
 )
 
 const lengthStateStr = 32
@@ -162,6 +164,8 @@ func RefreshToken(ctx context.Context, config *oauth2.Config, token *oauth2.Toke
 	return newToken, nil
 }
 
+// SaveTokenToViper sets the token in viper and saves it to the configuration
+// file with cli.WriteConfig, creating the file if it does not exist yet.
 func SaveTokenToViper(token *oauth2.Token) error {
 	if token == nil {
 		return fmt.Errorf("token is not specified")
@@ -172,8 +176,9 @@ func SaveTokenToViper(token *oauth2.Token) error {
 	viper.Set("token_type", token.TokenType)
 	viper.Set("expiry", token.Expiry)
 
-	_ = viper.WriteConfig()
-
+	if err := cli.WriteConfig(); err != nil {
+		return fmt.Errorf("unable to save token: %w", err)
+	}
 	return nil
 }
 

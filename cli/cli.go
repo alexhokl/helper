@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"errors"
 	"fmt"
 	"log/slog"
 	"os"
@@ -40,12 +41,23 @@ func OpenInBrowser(url string) error {
 	return nil
 }
 
+// defaultConfigFilePath is the configuration file used by WriteConfig when
+// ConfigureViper did not find one.
+var defaultConfigFilePath string
+
+// ConfigureViper configures viper to read the configuration file at
+// configFilePath or, if it is empty, config.<ext> in the directory
+// <user config directory>/<applicationName>, and environment variables
+// prefixed with environmentVariablePrefix (default: applicationName with "-"
+// replaced by "_"). A missing configuration file is not an error; WriteConfig
+// creates it.
 func ConfigureViper(configFilePath string, applicationName string, verbose bool, environmentVariablePrefix string) {
 	if environmentVariablePrefix == "" {
 		environmentVariablePrefix = strings.ReplaceAll(applicationName, "-", "_")
 	}
 
 	if configFilePath != "" {
+		defaultConfigFilePath = ""
 		viper.SetConfigFile(configFilePath)
 	} else {
 		configDir, err := os.UserConfigDir()
@@ -56,6 +68,7 @@ func ConfigureViper(configFilePath string, applicationName string, verbose bool,
 
 		viper.AddConfigPath(filepath.Join(configDir, applicationName))
 		viper.SetConfigName("config")
+		defaultConfigFilePath = filepath.Join(configDir, applicationName, "config.yaml")
 	}
 
 	viper.SetEnvPrefix(environmentVariablePrefix)
@@ -104,4 +117,32 @@ func LogUnableToMarkFlagAsRequired(flagName string, err error) {
 		slog.String("flag", flagName),
 		slog.String("error", err.Error()),
 	)
+}
+
+// WriteConfig saves the viper configuration to the configuration file in use.
+// Unlike viper.WriteConfig, it also works when the file does not exist yet
+// (such as on the first login of an application): the file is created at the
+// path set by ConfigureViper, together with its directory. As the file may
+// hold secrets such as OAuth tokens, it is made readable by the owner only.
+func WriteConfig() error {
+	path := viper.ConfigFileUsed()
+	if path == "" {
+		path = defaultConfigFilePath
+	}
+	if path == "" {
+		return errors.New("configuration file is not set; call ConfigureViper first")
+	}
+
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		return fmt.Errorf("unable to create configuration directory of %s: %w", path, err)
+	}
+	if err := viper.WriteConfigAs(path); err != nil {
+		return fmt.Errorf("unable to save configuration to %s: %w", path, err)
+	}
+	if err := os.Chmod(path, 0o600); err != nil {
+		return fmt.Errorf("unable to restrict permissions of %s: %w", path, err)
+	}
+	// later calls of viper.WriteConfig go to the same file
+	viper.SetConfigFile(path)
+	return nil
 }
