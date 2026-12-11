@@ -1,6 +1,6 @@
 module github.com/alexhokl/helper/ollamahelper
 
-go 1.25.5
+go 1.27.5
 
 require github.com/tmc/langchaingo v0.1.12
 

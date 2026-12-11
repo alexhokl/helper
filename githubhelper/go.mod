@@ -1,6 +1,6 @@
 module github.com/alexhokl/helper/githubhelper
 
-go 1.25.5
+go 1.27.5
 
 require (
 	github.com/shurcooL/githubv4 v0.0.0-20230704064427-599ae7bbf278
