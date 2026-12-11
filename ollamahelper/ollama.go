@@ -9,17 +9,17 @@ import (
 	"github.com/tmc/langchaingo/llms/ollama"
 )
 
-/// GenerateStreamingContent generates a streaming response from the given model, with the given system and user prompts
+// / GenerateStreamingContent generates a streaming response from the given model, with the given system and user prompts
 func GenerateStreamingContent(parentContext context.Context, llm *ollama.LLM, systemPrompt string, userPrompt string, streamingFunc func(ctx context.Context, chunk []byte) error) error {
 	_, err := llm.GenerateContent(
 		parentContext,
 		[]llms.MessageContent{
 			{
-				Role: llms.ChatMessageTypeSystem,
+				Role:  llms.ChatMessageTypeSystem,
 				Parts: []llms.ContentPart{llms.TextContent{Text: systemPrompt}},
 			},
 			{
-				Role: llms.ChatMessageTypeHuman,
+				Role:  llms.ChatMessageTypeHuman,
 				Parts: []llms.ContentPart{llms.TextContent{Text: userPrompt}},
 			},
 		},
@@ -28,7 +28,7 @@ func GenerateStreamingContent(parentContext context.Context, llm *ollama.LLM, sy
 	return err
 }
 
-/// GenerateContent generates a response from the given model, with the given system and user prompts
+// / GenerateContent generates a response from the given model, with the given system and user prompts
 func GenerateContent(parentContext context.Context, llm *ollama.LLM, systemPrompt string, userPrompt string) (string, error) {
 	response, err := llm.GenerateContent(
 		parentContext,
@@ -46,7 +46,7 @@ func GenerateContent(parentContext context.Context, llm *ollama.LLM, systemPromp
 	return response.Choices[0].Content, err
 }
 
-/// GetEmbedder returns an embedding model for the given model name
+// / GetEmbedder returns an embedding model for the given model name
 func GetEmbedder(modelName string) (embeddings.Embedder, error) {
 	embedClient, err := ollama.New(
 		ollama.WithModel(modelName),

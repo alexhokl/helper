@@ -42,14 +42,14 @@ func TestFindNamedGroupMatchedStrings(t *testing.T) {
 			regex: `## (?P<level>\w+)`,
 			input: "## N5",
 			expected: map[string]string{
-				"level":   "N5",
+				"level": "N5",
 			},
 		},
 		{
 			regex: `### (?P<partOfSpeech>\w+)`,
 			input: "### Nouns",
 			expected: map[string]string{
-				"partOfSpeech":   "Nouns",
+				"partOfSpeech": "Nouns",
 			},
 		},
 	}

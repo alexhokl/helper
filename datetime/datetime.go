@@ -19,4 +19,3 @@ func ValidateDate(str string) error {
 	}
 	return nil
 }
-

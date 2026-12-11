@@ -50,4 +50,3 @@ func GetBucketObjectChecksum(ctx context.Context, storageClient *storage.Client,
 func getBucketObjectAttributes(ctx context.Context, storageClient *storage.Client, bucketName string, objectPath string) (*storage.ObjectAttrs, error) {
 	return storageClient.Bucket(bucketName).Object(objectPath).Attrs(ctx)
 }
-
