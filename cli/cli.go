@@ -16,13 +16,15 @@ import (
 )
 
 // GetOpenCommand returns the command and its required arguments according to
-// the current operation system
+// the current operation system. On Windows it uses rundll32 rather than
+// "cmd /C start", as cmd.exe treats characters such as & in a URL as command
+// separators.
 func GetOpenCommand(args ...string) (string, []string) {
 	switch runtime.GOOS {
 	case "windows":
-		cmdArgs := []string{"/C", "start"}
+		cmdArgs := []string{"url.dll,FileProtocolHandler"}
 		cmdArgs = append(cmdArgs, args...)
-		return "cmd", cmdArgs
+		return "rundll32", cmdArgs
 	case "darwin":
 		return "open", args
 	default:

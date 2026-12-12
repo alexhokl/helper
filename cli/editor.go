@@ -64,7 +64,7 @@ func EditFile(path string) error {
 	if err != nil {
 		return err
 	}
-	cmd := exec.Command(editor, path)
+	cmd := exec.Command(editor, path) // #nosec G204 -- editor is restricted to supportedEditors by ResolveEditor
 	cmd.Stdin = os.Stdin
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr

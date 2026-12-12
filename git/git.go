@@ -17,12 +17,12 @@ type CommandExecutor interface {
 type defaultExecutor struct{}
 
 func (e *defaultExecutor) Execute(args []string) (string, error) {
-	byteOutput, err := exec.Command("git", args...).Output()
+	byteOutput, err := exec.Command("git", args...).Output() // #nosec G204 -- fixed git binary; args are built by this package, not a shell
 	return string(byteOutput), err
 }
 
 func (e *defaultExecutor) ExecuteToStream(args []string, writer io.Writer) error {
-	cmd := exec.Command("git", args...)
+	cmd := exec.Command("git", args...) // #nosec G204 -- fixed git binary; args are built by this package, not a shell
 	cmd.Stdout = writer
 	return cmd.Run()
 }

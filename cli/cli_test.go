@@ -44,19 +44,14 @@ func TestGetOpenCommand(t *testing.T) {
 			// Verify command based on OS
 			switch runtime.GOOS {
 			case "windows":
-				if cmd != "cmd" {
-					t.Errorf("GetOpenCommand() on windows: cmd = %q, want %q", cmd, "cmd")
+				if cmd != "rundll32" {
+					t.Errorf("GetOpenCommand() on windows: cmd = %q, want %q", cmd, "rundll32")
 				}
-				// Windows should have /C and start prepended
-				if len(args) < 2 {
+				// Windows should have the FileProtocolHandler entry point prepended
+				if len(args) < 1 {
 					t.Errorf("GetOpenCommand() on windows: args too short, got %v", args)
-				} else {
-					if args[0] != "/C" {
-						t.Errorf("GetOpenCommand() on windows: args[0] = %q, want %q", args[0], "/C")
-					}
-					if args[1] != "start" {
-						t.Errorf("GetOpenCommand() on windows: args[1] = %q, want %q", args[1], "start")
-					}
+				} else if args[0] != "url.dll,FileProtocolHandler" {
+					t.Errorf("GetOpenCommand() on windows: args[0] = %q, want %q", args[0], "url.dll,FileProtocolHandler")
 				}
 			case "darwin":
 				if cmd != "open" {
@@ -348,9 +343,9 @@ func TestGetOpenCommand_EmptyArgs(t *testing.T) {
 
 	switch runtime.GOOS {
 	case "windows":
-		// Windows adds /C and start even with no user args
-		if len(args) != 2 {
-			t.Errorf("GetOpenCommand() on windows with no args: len(args) = %d, want 2", len(args))
+		// Windows adds the FileProtocolHandler entry point even with no user args
+		if len(args) != 1 {
+			t.Errorf("GetOpenCommand() on windows with no args: len(args) = %d, want 1", len(args))
 		}
 	case "darwin", "linux":
 		if len(args) != 0 {
