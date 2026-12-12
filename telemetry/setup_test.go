@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"go.opentelemetry.io/otel"
+	sdklog "go.opentelemetry.io/otel/sdk/log"
 	semconv "go.opentelemetry.io/otel/semconv/v1.26.0"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/connectivity"
@@ -326,5 +327,70 @@ func TestBuildResourceWithExtraAttributes(t *testing.T) {
 	}
 	if !found {
 		t.Errorf("expected resource to carry the supplied extra attribute")
+	}
+}
+
+// recordingHandler is a slog.Handler returned by a WithLogFanout callback in
+// tests, so the test can tell that Setup installed it as the default.
+type recordingHandler struct {
+	slog.Handler
+}
+
+func TestSetupWithLogFanoutAndResourceAttributes(t *testing.T) {
+	t.Setenv("OTEL_SERVICE_NAME", "fanout-test")
+
+	originalTracerProvider := otel.GetTracerProvider()
+	originalMeterProvider := otel.GetMeterProvider()
+	originalLogger := slog.Default()
+	t.Cleanup(func() {
+		otel.SetTracerProvider(originalTracerProvider)
+		otel.SetMeterProvider(originalMeterProvider)
+		slog.SetDefault(originalLogger)
+	})
+
+	conn, err := grpc.NewClient("passthrough:///test", grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		t.Fatalf("failed to create test grpc conn: %v", err)
+	}
+
+	var gotProvider *sdklog.LoggerProvider
+	shutdown, err := Setup(
+		context.Background(),
+		WithGRPCConn(conn),
+		WithDisabledCheck(func() bool { return false }),
+		WithResourceAttributes(semconv.CloudProviderGCP, semconv.CloudRegion("asia-east1")),
+		WithLogFanout(func(lp *sdklog.LoggerProvider) slog.Handler {
+			gotProvider = lp
+			return &recordingHandler{Handler: slog.DiscardHandler}
+		}),
+	)
+	t.Cleanup(func() {
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
+		defer cancel()
+		_ = shutdown(shutdownCtx)
+	})
+	if err != nil {
+		t.Fatalf("Setup() error = %v", err)
+	}
+
+	if gotProvider == nil {
+		t.Fatal("expected the WithLogFanout callback to receive the LoggerProvider")
+	}
+	if _, ok := slog.Default().Handler().(*recordingHandler); !ok {
+		t.Errorf("default slog handler = %T, want the handler returned by WithLogFanout", slog.Default().Handler())
+	}
+}
+
+func TestOptionsSetConfig(t *testing.T) {
+	cfg := &setupConfig{}
+	WithResourceAttributes(semconv.CloudProviderGCP)(cfg)
+	WithResourceAttributes(semconv.CloudRegion("asia-east1"))(cfg)
+	if len(cfg.resourceAttrs) != 2 {
+		t.Errorf("resourceAttrs = %v, want 2 attributes appended", cfg.resourceAttrs)
+	}
+
+	WithLogFanout(func(*sdklog.LoggerProvider) slog.Handler { return slog.DiscardHandler })(cfg)
+	if cfg.logSink == nil {
+		t.Error("logSink = nil, want the WithLogFanout callback")
 	}
 }

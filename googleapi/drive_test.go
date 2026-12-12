@@ -174,3 +174,12 @@ func TestQuoteSheetTitle(t *testing.T) {
 		})
 	}
 }
+
+func TestExportFileServerError(t *testing.T) {
+	server := newTestServer(t, func(w http.ResponseWriter, r *http.Request) {
+		http.Error(w, "boom", http.StatusInternalServerError)
+	})
+	if _, err := ExportFile(newTestDriveService(t, server), "abc", MimeTypeMarkdown); err == nil {
+		t.Error("ExportFile() error = nil, want error")
+	}
+}
