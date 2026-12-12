@@ -116,6 +116,63 @@ func TestWriteToJSONFile_Overwrite(t *testing.T) {
 	}
 }
 
+func TestWriteToJSONFile_ExistingFileWithoutOverwrite(t *testing.T) {
+	filePath := filepath.Join(t.TempDir(), "test.json")
+	if err := os.WriteFile(filePath, []byte("original"), 0600); err != nil {
+		t.Fatalf("Failed to create file: %v", err)
+	}
+
+	if err := WriteToJSONFile(filePath, inputStruct{}, false); err == nil {
+		t.Fatal("WriteToJSONFile() on an existing file without overwrite: error = nil, want error")
+	}
+
+	data, err := os.ReadFile(filePath)
+	if err != nil {
+		t.Fatalf("Failed to read file: %v", err)
+	}
+	if string(data) != "original" {
+		t.Errorf("file content = %q, want it unchanged", data)
+	}
+}
+
+func TestWriteToJSONFile_OverwriteWithShorterContent(t *testing.T) {
+	filePath := filepath.Join(t.TempDir(), "test.json")
+	if err := os.WriteFile(filePath, []byte(strings.Repeat("x", 100)), 0600); err != nil {
+		t.Fatalf("Failed to create file: %v", err)
+	}
+
+	if err := WriteToJSONFile(filePath, []int{1}, true); err != nil {
+		t.Fatalf("WriteToJSONFile() returned unexpected error: %v", err)
+	}
+
+	data, err := os.ReadFile(filePath)
+	if err != nil {
+		t.Fatalf("Failed to read file: %v", err)
+	}
+	if got := strings.TrimSpace(string(data)); got != "[1]" {
+		t.Errorf("file content = %q, want %q", got, "[1]")
+	}
+}
+
+func TestWriteToJSONFile_Errors(t *testing.T) {
+	tempDir := t.TempDir()
+	tests := []struct {
+		name   string
+		path   string
+		object interface{}
+	}{
+		{name: "directory does not exist", path: filepath.Join(tempDir, "missing", "test.json"), object: inputStruct{}},
+		{name: "object cannot be encoded", path: filepath.Join(tempDir, "chan.json"), object: make(chan int)},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if err := WriteToJSONFile(tt.path, tt.object, false); err == nil {
+				t.Error("WriteToJSONFile() error = nil, want error")
+			}
+		})
+	}
+}
+
 func TestGetJSONString(t *testing.T) {
 	var inputStruct = inputStruct{
 		Content: rawStruct{

@@ -19,7 +19,7 @@ func WriteToJSONFile(path string, object interface{}, isOverwrite bool) error {
 		return fmt.Errorf("object cannot be empty")
 	}
 
-	if _, err := os.Stat(path); os.IsExist(err) {
+	if _, err := os.Stat(path); err == nil {
 		if !isOverwrite {
 			return fmt.Errorf("file [%s] is already exist", path)
 		}

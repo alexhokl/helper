@@ -72,6 +72,9 @@ func GetData(conn *sql.DB, query string) (*TableData, error) {
 		}
 		dataRows = append(dataRows, vals)
 	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
 
 	data := &TableData{
 		Rows:    dataRows,

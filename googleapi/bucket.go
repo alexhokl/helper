@@ -13,7 +13,7 @@ import (
 func IsBucketAccessible(ctx context.Context, storageClient *storage.Client, bucketName string) (bool, error) {
 	_, err := storageClient.Bucket(bucketName).Attrs(ctx)
 	if err != nil {
-		if err == storage.ErrBucketNotExist {
+		if errors.Is(err, storage.ErrBucketNotExist) {
 			return false, nil
 		}
 		var e *google.Error
@@ -28,7 +28,7 @@ func IsBucketAccessible(ctx context.Context, storageClient *storage.Client, buck
 func IsBucketObjectExist(ctx context.Context, storageClient *storage.Client, bucketName string, objectPath string) (bool, error) {
 	_, err := getBucketObjectAttributes(ctx, storageClient, bucketName, objectPath)
 	if err != nil {
-		if err == storage.ErrObjectNotExist {
+		if errors.Is(err, storage.ErrObjectNotExist) {
 			return false, nil
 		}
 		return false, fmt.Errorf("unable to retrieve attributes of object [%s] in bucket [gs://%s]: %w", objectPath, bucketName, err)
@@ -39,7 +39,7 @@ func IsBucketObjectExist(ctx context.Context, storageClient *storage.Client, buc
 func GetBucketObjectChecksum(ctx context.Context, storageClient *storage.Client, bucketName string, objectPath string) (uint32, error) {
 	attrs, err := getBucketObjectAttributes(ctx, storageClient, bucketName, objectPath)
 	if err != nil {
-		if err == storage.ErrObjectNotExist {
+		if errors.Is(err, storage.ErrObjectNotExist) {
 			return 0, fmt.Errorf("object [%s] does not exist in bucket [gs://%s]", objectPath, bucketName)
 		}
 		return 0, fmt.Errorf("unable to retrieve attributes of object [%s] in bucket [gs://%s]: %w", objectPath, bucketName, err)
