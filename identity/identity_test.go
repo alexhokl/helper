@@ -128,7 +128,7 @@ func createTestPublicKeyPEM(t *testing.T, dir string, publicKey *rsa.PublicKey) 
 	if err != nil {
 		t.Fatalf("Failed to create file: %v", err)
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 
 	if err := pem.Encode(file, pemBlock); err != nil {
 		t.Fatalf("Failed to encode PEM: %v", err)
@@ -168,7 +168,7 @@ func createTestCertificatePEM(t *testing.T, dir string, privateKey *rsa.PrivateK
 	if err != nil {
 		t.Fatalf("Failed to create file: %v", err)
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 
 	if err := pem.Encode(file, pemBlock); err != nil {
 		t.Fatalf("Failed to encode PEM: %v", err)
@@ -197,7 +197,7 @@ func createTestEncryptedPrivateKeyPEM(t *testing.T, dir string, privateKey *rsa.
 	if err != nil {
 		t.Fatalf("Failed to create file: %v", err)
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 
 	if err := pem.Encode(file, pemBlock); err != nil {
 		t.Fatalf("Failed to encode PEM: %v", err)
@@ -227,10 +227,10 @@ func TestGetPublicKey(t *testing.T) {
 	}
 
 	// Verify the key matches
-	if loadedKey.N.Cmp(privateKey.PublicKey.N) != 0 {
+	if loadedKey.N.Cmp(privateKey.N) != 0 {
 		t.Error("GetPublicKey() returned different key")
 	}
-	if loadedKey.E != privateKey.PublicKey.E {
+	if loadedKey.E != privateKey.E {
 		t.Error("GetPublicKey() returned different exponent")
 	}
 }
@@ -278,10 +278,10 @@ func TestGetPublicKeyFromCertificate(t *testing.T) {
 	}
 
 	// Verify the key matches
-	if loadedKey.N.Cmp(privateKey.PublicKey.N) != 0 {
+	if loadedKey.N.Cmp(privateKey.N) != 0 {
 		t.Error("GetPublicKeyFromCertificate() returned different key")
 	}
-	if loadedKey.E != privateKey.PublicKey.E {
+	if loadedKey.E != privateKey.E {
 		t.Error("GetPublicKeyFromCertificate() returned different exponent")
 	}
 }
@@ -463,8 +463,8 @@ func BenchmarkGetPublicKey(b *testing.B) {
 	pubKeyBytes, _ := x509.MarshalPKIXPublicKey(&privateKey.PublicKey)
 	pemBlock := &pem.Block{Type: "PUBLIC KEY", Bytes: pubKeyBytes}
 	file, _ := os.Create(path)
-	pem.Encode(file, pemBlock)
-	file.Close()
+	_ = pem.Encode(file, pemBlock)
+	_ = file.Close()
 
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {

@@ -42,7 +42,7 @@ func createTestEncryptedECDSAPrivateKeyPEM(t *testing.T, dir string, privateKey 
 	if err != nil {
 		t.Fatalf("Failed to create file: %v", err)
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 
 	if err := pem.Encode(file, pemBlock); err != nil {
 		t.Fatalf("Failed to encode PEM: %v", err)
@@ -84,14 +84,8 @@ func TestGetEcdsaKey(t *testing.T) {
 	}
 
 	// Verify the key matches
-	if loadedKey.D.Cmp(privateKey.D) != 0 {
-		t.Error("GetEcdsaKey() returned different D value")
-	}
-	if loadedKey.X.Cmp(privateKey.X) != 0 {
-		t.Error("GetEcdsaKey() returned different X value")
-	}
-	if loadedKey.Y.Cmp(privateKey.Y) != 0 {
-		t.Error("GetEcdsaKey() returned different Y value")
+	if !loadedKey.Equal(privateKey) {
+		t.Error("GetEcdsaKey() returned a different key")
 	}
 }
 
@@ -165,7 +159,7 @@ func TestGetEcdsaKeyEmptyPassword(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Failed to create file: %v", err)
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 
 	if err := pem.Encode(file, pemBlock); err != nil {
 		t.Fatalf("Failed to encode PEM: %v", err)
@@ -184,8 +178,8 @@ func TestGetEcdsaKeyEmptyPassword(t *testing.T) {
 	}
 
 	// Verify the key matches
-	if loadedKey.D.Cmp(privateKey.D) != 0 {
-		t.Error("GetEcdsaKey() returned different D value")
+	if !loadedKey.Equal(privateKey) {
+		t.Error("GetEcdsaKey() returned a different key")
 	}
 }
 
@@ -232,10 +226,10 @@ func TestGetEcdsaKeyDifferentCurves(t *testing.T) {
 			}
 
 			if err := pem.Encode(file, pemBlock); err != nil {
-				file.Close()
+				_ = file.Close()
 				t.Fatalf("Failed to encode PEM: %v", err)
 			}
-			file.Close()
+			_ = file.Close()
 
 			privateKeyBytes := readPEMFile(t, path)
 
@@ -250,8 +244,8 @@ func TestGetEcdsaKeyDifferentCurves(t *testing.T) {
 			}
 
 			// Verify the key matches
-			if loadedKey.D.Cmp(privateKey.D) != 0 {
-				t.Error("GetEcdsaKey() returned different D value")
+			if !loadedKey.Equal(privateKey) {
+				t.Error("GetEcdsaKey() returned a different key")
 			}
 
 			// Verify curve matches
@@ -278,8 +272,8 @@ func BenchmarkGetEcdsaKey(b *testing.B) {
 	encryptedBytes, _ := pkcs8.MarshalPrivateKey(privateKey, []byte(password), nil)
 	pemBlock := &pem.Block{Type: "ENCRYPTED PRIVATE KEY", Bytes: encryptedBytes}
 	file, _ := os.Create(path)
-	pem.Encode(file, pemBlock)
-	file.Close()
+	_ = pem.Encode(file, pemBlock)
+	_ = file.Close()
 
 	privateKeyBytes, _ := os.ReadFile(path)
 
@@ -303,8 +297,8 @@ func BenchmarkGetEcdsaKeyUnencrypted(b *testing.B) {
 	unencryptedBytes, _ := pkcs8.MarshalPrivateKey(privateKey, nil, nil)
 	pemBlock := &pem.Block{Type: "PRIVATE KEY", Bytes: unencryptedBytes}
 	file, _ := os.Create(path)
-	pem.Encode(file, pemBlock)
-	file.Close()
+	_ = pem.Encode(file, pemBlock)
+	_ = file.Close()
 
 	privateKeyBytes, _ := os.ReadFile(path)
 

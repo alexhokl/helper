@@ -53,7 +53,7 @@ func ReadFirstLineBytesFromFile(path string) ([]byte, error) {
 	if errFile != nil {
 		return nil, errFile
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 
 	scanner := bufio.NewScanner(file)
 	if scanner.Scan() {
@@ -75,7 +75,7 @@ func ReadLinesFromFile(path string) ([]string, error) {
 	if errFile != nil {
 		return nil, errFile
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 
 	var lines []string
 	scanner := bufio.NewScanner(file)

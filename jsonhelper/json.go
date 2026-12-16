@@ -33,9 +33,13 @@ func WriteToJSONFile(path string, object interface{}, isOverwrite bool) error {
 	if errOpen != nil {
 		return errOpen
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 
-	return j.NewEncoder(file).Encode(object)
+	if err := j.NewEncoder(file).Encode(object); err != nil {
+		return err
+	}
+	// A failed close can mean that the file was not written in full.
+	return file.Close()
 }
 
 // GetJSONString returns a JSON string of the specified object

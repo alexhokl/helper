@@ -17,7 +17,7 @@ func isOllamaRunning() bool {
 	if err != nil {
 		return false
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	return resp.StatusCode == http.StatusOK
 }
 
@@ -248,17 +248,14 @@ func TestIsOllamaRunning(t *testing.T) {
 
 func TestGetTestModel(t *testing.T) {
 	// Test default model
-	originalEnv := os.Getenv("OLLAMA_TEST_MODEL")
-	defer os.Setenv("OLLAMA_TEST_MODEL", originalEnv)
-
-	os.Unsetenv("OLLAMA_TEST_MODEL")
+	t.Setenv("OLLAMA_TEST_MODEL", "")
 	model := getTestModel()
 	if model != "llama3.2" {
 		t.Errorf("getTestModel() without env = %q, want %q", model, "llama3.2")
 	}
 
 	// Test with env var
-	os.Setenv("OLLAMA_TEST_MODEL", "custom-model")
+	t.Setenv("OLLAMA_TEST_MODEL", "custom-model")
 	model = getTestModel()
 	if model != "custom-model" {
 		t.Errorf("getTestModel() with env = %q, want %q", model, "custom-model")

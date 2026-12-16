@@ -37,7 +37,7 @@ This project uses [Task](https://taskfile.dev/) as the build runner. Commands:
 | `task test` | Run all unit tests (`go test ./...`) |
 | `task coverage` | Unit tests with coverage (`go test --cover ./...`) |
 | `task coverage-html` | Generate coverage HTML report |
-| `task lint` | Run linter (`golangci-lint run`) |
+| `task lint` | Run linter (`golangci-lint run` without its limits on repeated issues) |
 | `task sec` | Security check (`gosec ./...`) |
 | `task bench` | Run benchmarks (`go test -bench=. -benchmem ./...`) |
 

@@ -27,7 +27,7 @@ func GetDelimitedString(array []string, delimiter string) string {
 		if index == 0 {
 			builder.WriteString(i)
 		} else {
-			builder.WriteString(fmt.Sprintf("%s%s", delimiter, i))
+			_, _ = fmt.Fprintf(&builder, "%s%s", delimiter, i)
 		}
 	}
 	return builder.String()

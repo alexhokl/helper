@@ -50,7 +50,8 @@ tasks:
 
   lint:
     desc: Lint
-    cmd: for m in {{.MODULES}}; do (cd "$m" && golangci-lint run) || exit 1; done
+    # No limits: by default, only 3 issues with the same text are shown.
+    cmd: for m in {{.MODULES}}; do (cd "$m" && golangci-lint run --max-same-issues 0 --max-issues-per-linter 0) || exit 1; done
 
   sec:
     desc: Security check

@@ -125,7 +125,7 @@ func TestGetConnectionURLFormat(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetConnection() error: %v", err)
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	// Verify the connection was created (we can't actually connect without a server)
 	if conn == nil {
@@ -146,7 +146,7 @@ func TestGetConnectionWithSpecialCharactersInPassword(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetConnection() with special chars error: %v", err)
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	if conn == nil {
 		t.Error("GetConnection() with special chars returned nil connection")
@@ -169,7 +169,7 @@ func TestGetPostgresConnectionURLFormat(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetPostgresConnection() error: %v", err)
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	if conn == nil {
 		t.Error("GetPostgresConnection() returned nil connection")
@@ -192,7 +192,7 @@ func TestGetPostgresConnectionWithSSL(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetPostgresConnection() with SSL error: %v", err)
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	if conn == nil {
 		t.Error("GetPostgresConnection() with SSL returned nil connection")
@@ -215,7 +215,7 @@ func TestGetPostgresConnectionWithSpecialCharactersInPassword(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetPostgresConnection() with special chars error: %v", err)
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	if conn == nil {
 		t.Error("GetPostgresConnection() with special chars returned nil connection")
@@ -268,7 +268,7 @@ func TestConnectionURLContainsDatabase(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetConnection() error: %v", err)
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	// Connection was created successfully, database parameter was included
 	if conn == nil {
@@ -292,7 +292,7 @@ func TestPostgresConnectionURLContainsSSLMode(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetPostgresConnection() error: %v", err)
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	if conn == nil {
 		t.Error("GetPostgresConnection() returned nil")
@@ -327,7 +327,7 @@ func BenchmarkGetConnection(b *testing.B) {
 	for i := 0; i < b.N; i++ {
 		conn, _ := GetConnection(config)
 		if conn != nil {
-			conn.Close()
+			_ = conn.Close()
 		}
 	}
 }
@@ -346,7 +346,7 @@ func BenchmarkGetPostgresConnection(b *testing.B) {
 	for i := 0; i < b.N; i++ {
 		conn, _ := GetPostgresConnection(config)
 		if conn != nil {
-			conn.Close()
+			_ = conn.Close()
 		}
 	}
 }

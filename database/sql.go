@@ -51,7 +51,7 @@ func GetData(conn *sql.DB, query string) (*TableData, error) {
 	if errQuery != nil {
 		return nil, errQuery
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	cols, errColumns := rows.Columns()
 	if errColumns != nil {

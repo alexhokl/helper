@@ -96,7 +96,7 @@ func getPemBlock(path string) (*pem.Block, error) {
 	if errOpen != nil {
 		return nil, fmt.Errorf("unable to open file %s with error %w", path, errOpen)
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 
 	bytes, errRead := io.ReadAll(file)
 	if errRead != nil {
